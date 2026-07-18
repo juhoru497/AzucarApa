@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Azucar de mi Apa</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <header id="fecha-header">
+        <button id="btn-fecha-anterior" aria-label="Día anterior">◀</button>
+         <div class="fecha-info">
+            <span id="fecha-actual">Cargando fecha...</span>
+            <span id="dia_semana">Cargando dia...</span>
+         </div>
+        <button id="btn-fecha-siguiente" aria-label="Día siguiente">▶</button>
+    </header>
+
+
+    <nav id="momentos-nav">
+    
+    </nav>
+
+
+    <main>
+        <div id="valor-container">
+            <span id="valor-numero">--</span>
+            <span class="unidad">mg/dL</span>
+        </div>
+
+        <button id="btn-editar">Editar</button>
+
+        <div id="editar-panel" hidden>
+            <input type="number" id="input-valor" inputmode="numeric" placeholder="Ej: 120">
+            <button id="btn-guardar">Guardar</button>
+            <button id="btn-cancelar">Cancelar</button>
+        </div>
+
+        <button id="btn-borrar">Borrar registro</button>
+    </main>
+
+
+    <footer>
+        <button id="btn-exportar">Exportar PDF</button>
+    </footer>
+
+
+    <script src="app.js"></script>
+
+
+</body>
+
+</html>

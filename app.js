@@ -1,13 +1,13 @@
 // ======= CONFIGURACIÓN =======
 
 const MOMENTOS = [
-  { key: 'al_levantarse', label: 'Al levantarse', tipo: 'precomida' },
-  { key: 'post_desayuno',  label: '2h post desayuno',   tipo: 'postcomida' },
-  { key: 'pre_almuerzo',  label: 'antes del almuerzo',   tipo: 'precomida' },
-  { key: 'post_almuerzo',  label: '2h post almuerzo',   tipo: 'postcomida' },
-  { key: 'pre_cena',  label: 'antes de la cena',   tipo: 'precomida' },
-  { key: 'post_cena',  label: '2h post cena',   tipo: 'postcomida' },
-  { key: 'las_3am',  label: 'A las 3am',   tipo: 'precomida' },
+  { key: 'al_levantarse', label: 'Al levantarse', tipo: 'precomida', permiteFoto: false },
+  { key: 'post_desayuno',  label: '2h post desayuno', tipo: 'postcomida', permiteFoto: true },
+  { key: 'pre_almuerzo',  label: 'antes del almuerzo', tipo: 'precomida', permiteFoto: false },
+  { key: 'post_almuerzo',  label: '2h post almuerzo', tipo: 'postcomida', permiteFoto: true },
+  { key: 'pre_cena',  label: 'antes de la cena', tipo: 'precomida', permiteFoto: false },
+  { key: 'post_cena',  label: '2h post cena', tipo: 'postcomida', permiteFoto: true },
+  { key: 'las_3am',  label: 'A las 3am', tipo: 'precomida', permiteFoto: false },
 ];
 
 
@@ -27,6 +27,7 @@ const RANGOS = {
 
 let fechaSeleccionada = new Date();  // empieza en hoy
 let momentoSeleccionado = MOMENTOS[0].key;
+let modoEdicion = false;
 
 // Convierte un Date a texto tipo "2026-07-17" (para usar como parte de la clave)
 function fechaISO(fecha) {
@@ -105,8 +106,15 @@ const elValorNumero = document.getElementById('valor-numero');
 const elEditarPanel = document.getElementById('editar-panel');
 const elInputValor = document.getElementById('input-valor');
 const elBtnGuardar = document.getElementById('btn-guardar');
+const elBtnCancelar = document.getElementById('btn-cancelar');
 const elBtnBorrar = document.getElementById('btn-borrar');
 const elBtnExportar = document.getElementById('btn-exportar');
+const elBtnEditar = document.getElementById('btn-editar');
+const elBtnFoto = document.getElementById('btn-foto');
+const elFotoPreview = document.getElementById('foto-preview');
+const elInputFoto = document.getElementById('input-foto');
+const elBtnQuitarFoto = document.getElementById('btn-quitar-foto');
+const elFotoContainer = document.getElementById('foto-container');
 // ======= ======= =======
 
 
@@ -125,6 +133,7 @@ function renderNav() {
     }
     btn.addEventListener('click', () => {
       momentoSeleccionado = momento.key;
+      modoEdicion = false;
       elInputValor.value = '';
       render();
     });
@@ -162,6 +171,9 @@ function render() {
   renderFecha();
   renderNav();
   renderValor();
+  renderFoto();
+  elEditarPanel.hidden = !modoEdicion;
+  elBtnEditar.hidden = modoEdicion;
 }
 // ======= ======= =======
 
@@ -172,6 +184,7 @@ function render() {
 // ======= Navegación de fechas (solo hacia atrás, nunca futuro) =======
 elBtnFechaAnterior.addEventListener('click', () => {
   momentoSeleccionado = MOMENTOS[0].key;
+  modoEdicion = false;
   fechaSeleccionada.setDate(fechaSeleccionada.getDate() - 1);
   elInputValor.value = ''; // limpiar input al cambiar de fecha
   render();
@@ -179,6 +192,7 @@ elBtnFechaAnterior.addEventListener('click', () => {
 
 elBtnFechaSiguiente.addEventListener('click', () => {
   momentoSeleccionado = MOMENTOS[0].key;
+  modoEdicion = false;
   const hoy = new Date();
   if (!esMismoDia(fechaSeleccionada, hoy)) {
     fechaSeleccionada.setDate(fechaSeleccionada.getDate() + 1);
@@ -202,14 +216,31 @@ elBtnGuardar.addEventListener('click', () => {
   }
 
   guardarRegistro(fechaSeleccionada, momentoSeleccionado, valor);
+  modoEdicion = false;
   renderValor();
+  render();
+});
+
+elBtnCancelar.addEventListener('click', () => {
+  modoEdicion = false;
+  elInputValor.value = '';
+  render();
+});
+
+elBtnEditar.addEventListener('click', () => {
+  modoEdicion = true;
+  const valorActual = obtenerRegistro(fechaSeleccionada, momentoSeleccionado);
+  elInputValor.value = valorActual === null ? '' : String(valorActual);
+  render();
 });
 
 elBtnBorrar.addEventListener('click', () => {
   const confirmar = confirm('¿Seguro que quieres borrar este registro?');
   if (confirmar) {
     borrarRegistro(fechaSeleccionada, momentoSeleccionado);
+    borrarImagen(fechaSeleccionada, momentoSeleccionado);
     renderValor();
+    renderFoto();
   }
 });
 // ======= ======= =======
@@ -281,6 +312,111 @@ function exportarPDF() {
 }
 
 elBtnExportar.addEventListener('click', exportarPDF);
+// ======= ======= =======
+
+
+
+
+
+// ======= FOTOS =======
+function claveImagen(fecha, momentoKey) {
+  return `azucar_img_${fechaISO(fecha)}_${momentoKey}`;
+}
+
+function obtenerImagen(fecha, momentoKey) {
+  return localStorage.getItem(claveImagen(fecha, momentoKey)); // null si no existe
+}
+
+function guardarImagen(fecha, momentoKey, dataURL) {
+  localStorage.setItem(claveImagen(fecha, momentoKey), dataURL);
+}
+
+function borrarImagen(fecha, momentoKey) {
+  localStorage.removeItem(claveImagen(fecha, momentoKey));
+}
+
+// Redimensiona y comprime una imagen antes de guardarla
+function comprimirImagen(archivo) {
+  return new Promise((resolve, reject) => {
+    const lector = new FileReader();
+    lector.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const ANCHO_MAX = 800;
+        const escala = Math.min(1, ANCHO_MAX / img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width * escala;
+        canvas.height = img.height * escala;
+
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+        const dataURL = canvas.toDataURL('image/jpeg', 0.6); // calidad 60%
+        resolve(dataURL);
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    lector.onerror = reject;
+    lector.readAsDataURL(archivo);
+  });
+}
+
+
+
+elInputFoto.addEventListener('change', async () => {
+  const momento = MOMENTOS.find(m => m.key === momentoSeleccionado);
+  if (!momento || !momento.permiteFoto) {
+    elInputFoto.value = '';
+    return;
+  }
+
+  const archivo = elInputFoto.files[0];
+  if (!archivo) return;
+
+  const dataURL = await comprimirImagen(archivo);
+  guardarImagen(fechaSeleccionada, momentoSeleccionado, dataURL);
+  renderFoto();
+});
+
+elBtnQuitarFoto.addEventListener('click', () => {
+  const confirmar = confirm('¿Quitar esta foto?');
+  if (confirmar) {
+    borrarImagen(fechaSeleccionada, momentoSeleccionado);
+    renderFoto();
+  }
+});
+
+
+
+function renderFoto() {
+  const momento = MOMENTOS.find(m => m.key === momentoSeleccionado);
+  const permiteFoto = Boolean(momento && momento.permiteFoto);
+
+  elFotoContainer.hidden = !permiteFoto;
+  elBtnFoto.hidden = !permiteFoto;
+  elInputFoto.disabled = !permiteFoto;
+
+  if (!permiteFoto) {
+    elFotoPreview.hidden = true;
+    elBtnQuitarFoto.hidden = true;
+    elInputFoto.value = '';
+    return;
+  }
+
+  const dataURL = obtenerImagen(fechaSeleccionada, momentoSeleccionado);
+  if (dataURL) {
+    elFotoPreview.src = dataURL;
+    elFotoPreview.hidden = false;
+    elBtnQuitarFoto.hidden = false;
+  } else {
+    elFotoPreview.hidden = true;
+    elBtnQuitarFoto.hidden = true;
+  }
+  elInputFoto.value = '';
+}
+// ======= ======= =======
+
 
 
 

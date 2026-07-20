@@ -27,9 +27,19 @@
             <span class="unidad">mg/dL</span>
         </div>
 
+        <button id="btn-editar">Editar registro</button>
+        
         <div id="editar-panel" hidden>
             <input type="number" id="input-valor" inputmode="numeric" placeholder="ingrese">
             <button id="btn-guardar">Guardar</button>
+            <button id="btn-cancelar">Cancelar</button>
+        
+            <div id="foto-container">
+                <img id="foto-preview" hidden alt="Foto del registro">
+                <label id="btn-foto" for="input-foto">Agregar foto</label>
+                <input type="file" id="input-foto" accept="image/*" capture="environment" hidden>
+                <button id="btn-quitar-foto" hidden>Quitar foto</button>
+            </div>
         </div>
 
         <button id="btn-borrar">Borrar registro</button>

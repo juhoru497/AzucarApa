@@ -101,6 +101,14 @@ main {
   background: #e0e0e0; /* color por defecto, luego lo cambiamos según el rango */
 }
 
+#foto-resumen {
+  width: 100%;
+  max-width: 320px;
+  display: flex;
+  justify-content: center;
+  margin-top: -4px;
+}
+
 #valor-numero {
   font-size: 64px;
   font-weight: bold;
@@ -185,7 +193,10 @@ footer {
 }
 
 #foto-preview {
-  max-width: 100%;
+  width: 100%;
+  max-width: 260px;
+  max-height: 180px;
+  object-fit: cover;
   border-radius: 12px;
   border: 2px solid #ddd;
 }

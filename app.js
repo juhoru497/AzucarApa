@@ -251,11 +251,22 @@ elBtnBorrar.addEventListener('click', () => {
 
 // ======= EXPORTAR PDF =======
 function recolectarTodosLosRegistros() {
-  const registros = {}; // { "2026-07-17": { antes_desayuno: 120, post_almuerzo: 140 } }
+  const registros = {}; // { "2026-07-17": { valores: {...}, imagenes: {...} } }
 
   for (let i = 0; i < localStorage.length; i++) {
     const clave = localStorage.key(i);
     if (!clave.startsWith('azucar_')) continue; // ignorar otras claves ajenas
+
+    if (clave.startsWith('azucar_img_')) {
+      const partesImg = clave.split('_');
+      const fechaStrImg = partesImg[2];
+      const momentoKeyImg = partesImg.slice(3).join('_');
+      const dataURL = localStorage.getItem(clave);
+
+      if (!registros[fechaStrImg]) registros[fechaStrImg] = { valores: {}, imagenes: {} };
+      registros[fechaStrImg].imagenes[momentoKeyImg] = dataURL;
+      continue;
+    }
 
     // clave tiene forma: azucar_2026-07-17_antes_desayuno
     const partes = clave.split('_');
@@ -263,13 +274,13 @@ function recolectarTodosLosRegistros() {
     const momentoKey = partes.slice(2).join('_');
     const valor = Number(localStorage.getItem(clave));
 
-    if (!registros[fechaStr]) registros[fechaStr] = {};
-    registros[fechaStr][momentoKey] = valor;
+    if (!registros[fechaStr]) registros[fechaStr] = { valores: {}, imagenes: {} };
+    registros[fechaStr].valores[momentoKey] = valor;
   }
 
   // Ordenar las fechas de más antigua a más reciente
   const fechasOrdenadas = Object.keys(registros).sort();
-  return fechasOrdenadas.map(fecha => ({ fecha, valores: registros[fecha] }));
+  return fechasOrdenadas.map(fecha => ({ fecha, valores: registros[fecha].valores, imagenes: registros[fecha].imagenes }));
 }
 
 //Construir y descargar el PDF
@@ -283,6 +294,7 @@ function exportarPDF() {
 
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF();
+  const imagenesParaTabla = [];
 
   doc.setFontSize(16);
   doc.text('Registro de Azúcar en Sangre', 14, 18);
@@ -291,10 +303,16 @@ function exportarPDF() {
 
   const columnas = ['Fecha', ...MOMENTOS.map(m => m.label)];
 
-  const filas = datos.map(dia => {
+  const filas = datos.map((dia, rowIndex) => {
     const fila = [dia.fecha];
-    MOMENTOS.forEach(m => {
+    MOMENTOS.forEach((m, indice) => {
       const v = dia.valores[m.key];
+      const foto = m.permiteFoto ? dia.imagenes[m.key] : null;
+
+      if (foto) {
+        imagenesParaTabla.push({ rowIndex, colIndex: indice + 1, dataURL: foto });
+      }
+
       fila.push(v !== undefined ? String(v) : '-');
     });
     return fila;
@@ -304,8 +322,31 @@ function exportarPDF() {
     head: [columnas],
     body: filas,
     startY: 32,
-    styles: { fontSize: 10, halign: 'center' },
+    styles: { fontSize: 9, halign: 'center', valign: 'top' },
     headStyles: { fillColor: [44, 110, 145] }, // mismo azul de la app
+    didParseCell(data) {
+      if (data.section !== 'body') return;
+      const imagen = imagenesParaTabla.find(item => item.rowIndex === data.row.index && item.colIndex === data.column.index);
+      if (imagen) {
+        data.cell.styles.minCellHeight = 35;
+        data.cell.styles.fontSize = 8;
+        data.cell.styles.cellPadding = { top: 3, right: 2, bottom: 3, left: 2 };
+      }
+    },
+    didDrawCell(data) {
+      if (data.section !== 'body') return;
+      const imagen = imagenesParaTabla.find(item => item.rowIndex === data.row.index && item.colIndex === data.column.index);
+      if (!imagen) return;
+
+      const margen = 2;
+      const tamanioImagen = 22;
+      const anchoImagen = tamanioImagen;
+      const altoImagen = tamanioImagen;
+      const x = data.cell.x + (data.cell.width - anchoImagen) / 2;
+      const y = data.cell.y + data.cell.height - altoImagen - margen;
+
+      doc.addImage(imagen.dataURL, 'JPEG', x, y, anchoImagen, altoImagen);
+    },
   });
 
   doc.save(`azucar_${fechaISO(new Date())}.pdf`);

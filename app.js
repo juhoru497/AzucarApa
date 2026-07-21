@@ -464,3 +464,16 @@ function renderFoto() {
 
 // ======= INICIO =======
 render();
+
+
+
+
+
+// ======= REGISTRAR SERVICE WORKER (para funcionar offline) =======
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(() => console.log('Service worker registrado correctamente'))
+      .catch((err) => console.error('Error registrando service worker:', err));
+  });
+}
